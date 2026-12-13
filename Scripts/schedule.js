@@ -225,21 +225,39 @@ const scheduleData = [
     platform: "twitch"
   },
   {
-    game: "Warthunder",
+    game: "Ready Or Not",
     date: "2026-12-11",
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "Warthunder Stream",
+    note: "ready Or Not Stream",
     platform: "twitch"
   },
   {
-    game: "Warthunder",
+    game: "F1 25",
     date: "2026-12-12",
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "Warthunder Stream",
+    note: "F1 Stream",
+    platform: "twitch"
+  },
+  {
+    game: "F1 25",
+    date: "2026-12-18",
+    time: "00:00",
+    timezone: "SAST",
+    duration: 180,
+    note: "F1 Stream",
+    platform: "twitch"
+  },
+  {
+    game: "F1 25",
+    date: "2026-12-19",
+    time: "00:00",
+    timezone: "SAST",
+    duration: 180,
+    note: "F1 Stream",
     platform: "twitch"
   },
 ];
