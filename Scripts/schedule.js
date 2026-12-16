@@ -252,12 +252,12 @@ const scheduleData = [
     platform: "twitch"
   },
   {
-    game: "Untangle The Internet",
+    game: "F1 26 Modded Career",
     date: "2026-12-19",
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "Untangle The Internet With VSM",
+    note: "F1 26 Modded Career Stream",
     platform: "twitch"
   },
 ];
