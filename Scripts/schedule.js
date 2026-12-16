@@ -243,21 +243,21 @@ const scheduleData = [
     platform: "twitch"
   },
   {
-    game: "F1 25",
+    game: "Untangle The Internet",
     date: "2026-12-18",
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "F1 Stream",
+    note: "Untangle The Internet With VSM",
     platform: "twitch"
   },
   {
-    game: "F1 25",
+    game: "F1 26 Modded Career",
     date: "2026-12-19",
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "F1 Stream",
+    note: "F1 26 Modded Career Stream",
     platform: "twitch"
   },
 ];
@@ -267,7 +267,7 @@ const scheduleData = [
 // here since this page doesn't load Scripts/main.js.
 (function () {
   const cursor = document.getElementById('cursor');
-  const ring   = document.getElementById('cursorRing');
+  const ring = document.getElementById('cursorRing');
   let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0, ready = false;
 
   document.addEventListener('mousemove', e => {
@@ -277,13 +277,13 @@ const scheduleData = [
       cursor.style.opacity = '1'; ring.style.opacity = '1';
     }
     cursor.style.left = mouseX + 'px';
-    cursor.style.top  = mouseY + 'px';
+    cursor.style.top = mouseY + 'px';
   });
   (function animateRing() {
     ringX += (mouseX - ringX) * 0.14;
     ringY += (mouseY - ringY) * 0.14;
     ring.style.left = ringX + 'px';
-    ring.style.top  = ringY + 'px';
+    ring.style.top = ringY + 'px';
     requestAnimationFrame(animateRing);
   })();
   document.querySelectorAll('a, button, .cal-cell.has-event').forEach(el => {
