@@ -1,6 +1,6 @@
 // ── CUSTOM CURSOR ──
 const cursor = document.getElementById('cursor');
-const ring   = document.getElementById('cursorRing');
+const ring = document.getElementById('cursorRing');
 let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0, ready = false;
 
 document.addEventListener('mousemove', e => {
@@ -10,14 +10,14 @@ document.addEventListener('mousemove', e => {
     cursor.style.opacity = '1'; ring.style.opacity = '1';
   }
   cursor.style.left = mouseX + 'px';
-  cursor.style.top  = mouseY + 'px';
+  cursor.style.top = mouseY + 'px';
 });
 
 (function animateRing() {
   ringX += (mouseX - ringX) * 0.14;
   ringY += (mouseY - ringY) * 0.14;
   ring.style.left = ringX + 'px';
-  ring.style.top  = ringY + 'px';
+  ring.style.top = ringY + 'px';
   requestAnimationFrame(animateRing);
 })();
 
@@ -49,7 +49,7 @@ function bindCursorHover(el) {
 // Positions are percentages within the map frame, spaced evenly around the patrol loop. [change disabled:true to false to disable a waypoint and remove the disabled arg to enable]
 const waypoints = [
   { id: 'twitch', wp: 'WP.01', label: 'Twitch', grid: '47.36N 12.50E', status: 'ON AIR', href: 'https://twitch.tv/orion1367', icon: 'fa-brands fa-twitch', x: 50, y: 14, live: true },
-  { id: 'youtube', wp: 'WP.02', label: 'YouTube', grid: '47.41N 12.58E', status: 'NO SIGNAL', href: 'https://www.youtube.com/@orion1367', icon: 'fa-brands fa-youtube', x: 79, y: 27, disabled: true },
+  { id: 'youtube', wp: 'WP.02', label: 'YouTube', grid: '47.41N 12.58E', status: 'ON AIR', href: 'https://www.youtube.com/@Orion1367_VT', icon: 'fa-brands fa-youtube', x: 79, y: 27 },
   { id: 'discord', wp: 'WP.03', label: 'Discord', grid: '47.47N 12.66E', status: 'NO SIGNAL', href: '#', icon: 'fa-brands fa-discord', x: 88, y: 52, disabled: true },
   { id: 'secrets', wp: 'WP.04', label: 'Classified Documents', grid: '47.44N 12.61E', status: 'NO SIGNAL', href: 'secrets.html', icon: 'fa-solid fa-lock', x: 76, y: 76 },
   { id: 'schedule', wp: 'WP.05', label: 'Schedule', grid: '47.38N 12.53E', status: 'ACTIVE', href: 'schedule.html', icon: 'fa-regular fa-calendar-days', x: 50, y: 87 },
@@ -73,7 +73,7 @@ waypoints.forEach(p => {
   const a = document.createElement('a');
   a.className = 'waypoint' + (p.live ? ' live' : '') + (p.disabled ? ' disabled' : '');
   a.style.left = p.x + '%';
-  a.style.top  = p.y + '%';
+  a.style.top = p.y + '%';
   a.href = p.disabled ? '#' : p.href;
   if (!p.disabled) {
     a.target = p.href.startsWith('http') ? '_blank' : '_self';

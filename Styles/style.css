@@ -1,18 +1,20 @@
-/* style.css — ORION tactical link map
-   Same identity as the stream overlays (radar/terrain/waypoints), rebuilt
-   as the page's central interaction instead of a plain list. */
+/* style.css — ORION tactical link map · full revamp
+   Shared HUD layer for main / schedule / about. Same IDs and classes
+   as before, so main.js (waypoint injection, readouts) is untouched. */
 
-@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Black+Ops+One&family=Rajdhani:wght@300;400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Black+Ops+One&family=Rajdhani:wght@300;400;500;600;700&display=swap');
 
 :root {
-  --bg: #05080a;
+  --bg: #04070a;
   --panel: #0c130f;
   --hud: #7dffab;
   --hud-dim: #3d6b4d;
   --amber: #ffb454;
+  --red: #ff5a4d;
   --text: #d8f5df;
-  --muted: #4d6e58;
-  --line: rgba(125, 255, 171, 0.14);
+  --muted: #5b8068;
+  --line: rgba(125, 255, 171, 0.18);
+  --ease: cubic-bezier(.16, 1, .3, 1);
 }
 
 *,
@@ -23,8 +25,15 @@
   box-sizing: border-box;
 }
 
-body {
+html {
   background: var(--bg);
+}
+
+body {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -5%, rgba(46, 88, 58, .38), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 110%, rgba(22, 52, 34, .5), transparent 70%),
+    var(--bg);
   color: var(--text);
   font-family: 'Rajdhani', sans-serif;
   min-height: 100vh;
@@ -33,47 +42,128 @@ body {
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgba(125, 255, 171, 0.25);
+  background: rgba(125, 255, 171, .3);
   color: #fff;
 }
 
-/* ── custom cursor ── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--hud-dim);
+  border: 1px solid var(--bg);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes blink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes statusBlink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .2;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── tactical cursor: dot + range-finder reticle ── */
 #cursor {
   position: fixed;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   background: var(--hud);
   border-radius: 50%;
   pointer-events: none;
   z-index: 9999;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 12px var(--hud);
+  box-shadow: 0 0 12px 2px var(--hud);
   mix-blend-mode: screen;
   opacity: 0;
 }
 
 #cursorRing {
   position: fixed;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgba(125, 255, 171, 0.4);
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(125, 255, 171, .5);
   border-radius: 50%;
   pointer-events: none;
   z-index: 9998;
   transform: translate(-50%, -50%);
   transition: width .2s ease, height .2s ease, border-color .2s ease, left .08s ease, top .08s ease;
   opacity: 0;
+  box-shadow: 0 0 16px rgba(125, 255, 171, .2), inset 0 0 10px rgba(125, 255, 171, .1);
 }
 
-/* ── page chrome (grid / scanlines / vignette / frame) ── */
-/* Any full-page ambient background canvas uses this id — needed here
-   (not just in boot.css) since schedule.html and future subpages load
-   this stylesheet but not boot.css. Without it the canvas has no CSS
-   sizing and renders in normal flow at its full pixel dimensions,
-   pushing all page content off-screen below it. */
+#cursorRing::before,
+#cursorRing::after {
+  /* crosshair ticks */
+  content: '';
+  position: absolute;
+  background: var(--hud);
+  opacity: .75;
+}
+
+#cursorRing::before {
+  left: 50%;
+  top: -9px;
+  bottom: -9px;
+  width: 1px;
+  transform: translateX(-.5px);
+  -webkit-mask: linear-gradient(180deg, #000 0 7px, transparent 7px calc(100% - 7px), #000 calc(100% - 7px));
+  mask: linear-gradient(180deg, #000 0 7px, transparent 7px calc(100% - 7px), #000 calc(100% - 7px));
+}
+
+#cursorRing::after {
+  top: 50%;
+  left: -9px;
+  right: -9px;
+  height: 1px;
+  transform: translateY(-.5px);
+  -webkit-mask: linear-gradient(90deg, #000 0 7px, transparent 7px calc(100% - 7px), #000 calc(100% - 7px));
+  mask: linear-gradient(90deg, #000 0 7px, transparent 7px calc(100% - 7px), #000 calc(100% - 7px));
+}
+
+/* ── page chrome: grid, topo contours, radar, scanlines, vignette ── */
 canvas#bgcanvas {
   position: fixed;
   inset: 0;
@@ -88,17 +178,95 @@ canvas#bgcanvas {
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(125, 255, 171, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(125, 255, 171, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(rgba(125, 255, 171, .075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 255, 171, .075) 1px, transparent 1px),
+    linear-gradient(rgba(125, 255, 171, .03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 255, 171, .03) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 88%);
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 88%);
+}
+
+.grid-overlay::before {
+  /* topographic contour lines */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-radial-gradient(circle at 16% 26%, transparent 0 24px, rgba(125, 255, 171, .06) 24px 25px),
+    repeating-radial-gradient(circle at 84% 74%, transparent 0 32px, rgba(125, 255, 171, .05) 32px 33px),
+    repeating-radial-gradient(circle at 64% 10%, transparent 0 28px, rgba(255, 180, 84, .035) 28px 29px);
+}
+
+.grid-overlay::after {
+  /* slow-rotating range ring + crosshair */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(96vmin, 980px);
+  height: min(96vmin, 980px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px dashed rgba(125, 255, 171, .12);
+  background:
+    linear-gradient(rgba(125, 255, 171, .12), rgba(125, 255, 171, .12)) center / 1px 100% no-repeat,
+    linear-gradient(rgba(125, 255, 171, .12), rgba(125, 255, 171, .12)) center / 100% 1px no-repeat;
+  box-shadow: inset 0 0 0 80px transparent, 0 0 0 1px rgba(125, 255, 171, .03);
+  animation: spin 160s linear infinite;
 }
 
 .scanlines {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 40;
   pointer-events: none;
-  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(125, 255, 171, 0.02) 3px, rgba(125, 255, 171, 0.02) 4px);
+  overflow: hidden;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0, 0, 0, .22) 2px 3px);
+  animation: crtFlicker 7s steps(1) infinite;
+}
+
+.scanlines::after {
+  /* rolling refresh bar */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 160px;
+  background: linear-gradient(180deg, transparent, rgba(125, 255, 171, .045) 40%, rgba(125, 255, 171, .09) 50%, transparent);
+  animation: scanBar 8s linear infinite;
+}
+
+@keyframes scanBar {
+  from {
+    transform: translateY(-180px);
+  }
+
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes crtFlicker {
+
+  0%,
+  93%,
+  100% {
+    opacity: 1;
+  }
+
+  94% {
+    opacity: .75;
+  }
+
+  95% {
+    opacity: 1;
+  }
+
+  97% {
+    opacity: .85;
+  }
 }
 
 .vignette {
@@ -106,15 +274,34 @@ canvas#bgcanvas {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  box-shadow: inset 0 0 280px 90px rgba(1, 2, 2, 0.82);
+  overflow: hidden;
+  box-shadow: inset 0 0 280px 90px rgba(1, 3, 2, .88);
 }
 
+.vignette::before {
+  /* radar sweep */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 170vmax;
+  height: 170vmax;
+  margin: -85vmax 0 0 -85vmax;
+  background: conic-gradient(from 0deg, transparent 0 250deg, rgba(125, 255, 171, .02) 300deg, rgba(125, 255, 171, .06) 345deg, rgba(125, 255, 171, .12) 360deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 55%);
+  mask-image: radial-gradient(circle, #000 0, transparent 55%);
+  animation: spin 10s linear infinite;
+}
+
+/* ── HUD corner brackets ── */
 .corner {
   position: fixed;
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   z-index: 50;
   pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(125, 255, 171, .7));
+  animation: cornerPulse 4s ease-in-out infinite;
 }
 
 .corner svg {
@@ -123,37 +310,50 @@ canvas#bgcanvas {
 }
 
 .corner.tl {
-  top: 22px;
-  left: 22px;
+  top: 20px;
+  left: 20px;
 }
 
 .corner.tr {
-  top: 22px;
-  right: 22px;
+  top: 20px;
+  right: 20px;
   transform: scaleX(-1);
 }
 
 .corner.bl {
-  bottom: 22px;
-  left: 22px;
+  bottom: 20px;
+  left: 20px;
   transform: scaleY(-1);
 }
 
 .corner.br {
-  bottom: 22px;
-  right: 22px;
+  bottom: 20px;
+  right: 20px;
   transform: scale(-1, -1);
+}
+
+@keyframes cornerPulse {
+
+  0%,
+  100% {
+    opacity: .75;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 .side-label {
   position: fixed;
   font-family: 'Share Tech Mono', monospace;
   font-size: 11px;
-  letter-spacing: 0.22em;
-  color: var(--muted);
+  letter-spacing: .24em;
+  color: var(--hud-dim);
+  text-shadow: 0 0 8px rgba(125, 255, 171, .25);
   text-transform: uppercase;
   writing-mode: vertical-rl;
-  opacity: 0.4;
+  opacity: .75;
   z-index: 5;
   pointer-events: none;
 }
@@ -170,7 +370,7 @@ canvas#bgcanvas {
   transform: translateY(-50%);
 }
 
-@media (max-width:760px) {
+@media (max-width: 760px) {
   .side-label {
     display: none;
   }
@@ -181,21 +381,22 @@ canvas#bgcanvas {
   position: relative;
   z-index: 10;
   text-align: center;
-  padding: 56px 24px 8px;
+  padding: 60px 24px 8px;
+  animation: fadeUp .9s var(--ease) both;
 }
 
 #hud-top {
   position: absolute;
-  top: 30px;
-  left: 80px;
-  right: 80px;
+  top: 28px;
+  left: 84px;
+  right: 84px;
   z-index: 4;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   font-family: 'Share Tech Mono', monospace;
   font-size: 12px;
-  letter-spacing: 0.14em;
+  letter-spacing: .14em;
   color: var(--muted);
 }
 
@@ -203,72 +404,132 @@ canvas#bgcanvas {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  padding: 8px 16px 8px 12px;
+  border-left: 2px solid var(--hud);
+  background: linear-gradient(90deg, rgba(125, 255, 171, .09), transparent);
+  box-shadow: -6px 0 18px -6px rgba(125, 255, 171, .5);
 }
 
 #hud-top .block.right {
   align-items: flex-end;
   text-align: right;
+  padding: 8px 12px 8px 16px;
+  border-left: none;
+  border-right: 2px solid var(--amber);
+  background: linear-gradient(270deg, rgba(255, 180, 84, .09), transparent);
+  box-shadow: 6px 0 18px -6px rgba(255, 180, 84, .5);
 }
 
 #hud-top .k {
   color: var(--hud-dim);
   font-size: 10.5px;
-  letter-spacing: 0.2em;
+  letter-spacing: .24em;
 }
 
 #hud-top .v {
   color: var(--hud);
-  font-size: 13px;
+  font-size: 14px;
+  text-shadow: 0 0 10px rgba(125, 255, 171, .6);
 }
 
 #hud-top .v.amber {
   color: var(--amber);
+  text-shadow: 0 0 10px rgba(255, 180, 84, .6);
 }
 
-@media (max-width:760px) {
+@media (max-width: 760px) {
   #hud-top {
     display: none;
   }
 }
 
 #brandline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   font-family: 'Share Tech Mono', monospace;
   font-size: 13px;
-  letter-spacing: 0.5em;
-  text-indent: 0.5em;
+  letter-spacing: .5em;
   color: var(--hud);
-  text-shadow: 0 0 12px rgba(125, 255, 171, 0.5);
+  text-shadow: 0 0 12px rgba(125, 255, 171, .6);
   margin-bottom: 18px;
 }
 
-#title {
-  font-family: 'Black Ops One', sans-serif;
-  font-size: clamp(48px, 9vw, 104px);
-  letter-spacing: 0.04em;
-  color: var(--text);
-  line-height: 1;
-  animation: titleGlow 3.2s ease-in-out infinite;
+#brandline::before,
+#brandline::after {
+  content: '';
+  width: 70px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hud));
+  box-shadow: 0 0 8px var(--hud);
 }
 
-@keyframes titleGlow {
+#brandline::after {
+  transform: scaleX(-1);
+}
+
+#title {
+  position: relative;
+  display: inline-block;
+  font-family: 'Black Ops One', sans-serif;
+  font-size: clamp(52px, 10vw, 116px);
+  letter-spacing: .08em;
+  padding-left: .08em;
+  line-height: 1;
+  background: linear-gradient(100deg, #d8f5df 0%, #d8f5df 40%, #7dffab 50%, #d8f5df 60%, #d8f5df 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: titleSweep 6s linear infinite, titleGlowF 3.2s ease-in-out infinite;
+}
+
+@keyframes titleSweep {
+  from {
+    background-position: 130% 0;
+  }
+
+  to {
+    background-position: -130% 0;
+  }
+}
+
+@keyframes titleGlowF {
 
   0%,
   100% {
-    text-shadow: 0 0 20px rgba(125, 255, 171, 0.32), 0 0 2px rgba(216, 245, 223, 0.4);
+    filter: drop-shadow(0 0 14px rgba(125, 255, 171, .35));
   }
 
   50% {
-    text-shadow: 0 0 54px rgba(125, 255, 171, 0.62), 0 0 2px rgba(216, 245, 223, 0.4);
+    filter: drop-shadow(0 0 40px rgba(125, 255, 171, .7));
   }
 }
 
+#title::after {
+  /* hazard stripe under the title */
+  content: '';
+  display: block;
+  height: 7px;
+  margin: 16px auto 0;
+  width: 62%;
+  background: repeating-linear-gradient(-45deg, var(--amber) 0 10px, transparent 10px 20px);
+  opacity: .8;
+  -webkit-text-fill-color: initial;
+}
+
 #subline {
-  margin-top: 16px;
+  margin-top: 18px;
   font-family: 'Share Tech Mono', monospace;
   font-size: clamp(11px, 1.4vw, 14px);
-  letter-spacing: 0.26em;
-  text-indent: 0.26em;
+  letter-spacing: .28em;
   color: var(--muted);
+}
+
+#subline::before {
+  content: '▶ ';
+  color: var(--amber);
 }
 
 .blink {
@@ -276,18 +537,6 @@ canvas#bgcanvas {
   width: 9px;
   color: var(--hud);
   animation: blink 1s steps(1) infinite;
-}
-
-@keyframes blink {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0;
-  }
 }
 
 /* ── tactical map ── */
@@ -298,24 +547,62 @@ canvas#bgcanvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px 20px 8px;
+  padding: 30px 20px 8px;
+  animation: fadeUp 1s .15s var(--ease) both;
 }
 
 .map-frame {
   position: relative;
   width: min(94vw, 980px);
-  aspect-ratio: 16/11;
+  aspect-ratio: 16 / 11;
   border: 1px solid var(--line);
-  background: rgba(6, 10, 8, 0.4);
+  background:
+    linear-gradient(135deg, rgba(125, 255, 171, .06), transparent 40%),
+    rgba(4, 9, 6, .6);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, .7),
+    0 36px 100px rgba(0, 0, 0, .75),
+    0 0 70px rgba(125, 255, 171, .07),
+    inset 0 0 100px rgba(0, 0, 0, .65);
 }
 
 .map-frame::before {
+  /* inner frame + amber corner brackets */
   content: '';
   position: absolute;
   inset: 0;
-  border: 1px solid rgba(125, 255, 171, 0.06);
   margin: 10px;
+  border: 1px solid rgba(125, 255, 171, .08);
   pointer-events: none;
+  z-index: 3;
+  background:
+    linear-gradient(var(--amber), var(--amber)) top left / 22px 2px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) top left / 2px 22px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) top right / 22px 2px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) top right / 2px 22px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) bottom left / 22px 2px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) bottom left / 2px 22px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) bottom right / 22px 2px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) bottom right / 2px 22px no-repeat;
+  filter: drop-shadow(0 0 5px rgba(255, 180, 84, .6));
+}
+
+.map-frame::after {
+  /* ruler ticks on all four edges */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    repeating-linear-gradient(90deg, rgba(125, 255, 171, .45) 0 1px, transparent 1px 12px) top / 100% 5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(125, 255, 171, .8) 0 1px, transparent 1px 60px) top / 100% 11px no-repeat,
+    repeating-linear-gradient(90deg, rgba(125, 255, 171, .45) 0 1px, transparent 1px 12px) bottom / 100% 5px no-repeat,
+    repeating-linear-gradient(90deg, rgba(125, 255, 171, .8) 0 1px, transparent 1px 60px) bottom / 100% 11px no-repeat,
+    repeating-linear-gradient(0deg, rgba(125, 255, 171, .45) 0 1px, transparent 1px 12px) left / 5px 100% no-repeat,
+    repeating-linear-gradient(0deg, rgba(125, 255, 171, .8) 0 1px, transparent 1px 60px) left / 11px 100% no-repeat,
+    repeating-linear-gradient(0deg, rgba(125, 255, 171, .45) 0 1px, transparent 1px 12px) right / 5px 100% no-repeat,
+    repeating-linear-gradient(0deg, rgba(125, 255, 171, .8) 0 1px, transparent 1px 60px) right / 11px 100% no-repeat;
 }
 
 canvas#mapcanvas {
@@ -325,29 +612,42 @@ canvas#mapcanvas {
   height: 100%;
 }
 
-/* readout panel, top-left inside the frame */
+/* target readout panel */
 #wpReadout {
   position: absolute;
-  top: 16px;
-  left: 18px;
+  top: 22px;
+  left: 24px;
   z-index: 25;
   font-family: 'Share Tech Mono', monospace;
   font-size: 11.5px;
-  letter-spacing: 0.05em;
+  letter-spacing: .05em;
   color: var(--muted);
   display: flex;
   flex-direction: column;
   gap: 5px;
-  background: rgba(5, 8, 10, 0.55);
-  padding: 10px 14px;
-  border-left: 2px solid var(--hud-dim);
-  min-width: 190px;
+  background: linear-gradient(135deg, rgba(6, 14, 9, .88), rgba(5, 8, 10, .7));
+  padding: 12px 16px 12px 14px;
+  border-left: 3px solid var(--hud-dim);
+  min-width: 210px;
   pointer-events: none;
-  transition: border-color .2s ease;
+  backdrop-filter: blur(4px);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+
+#wpReadout::before {
+  content: '// TARGET DATA';
+  font-size: 9px;
+  letter-spacing: .34em;
+  color: var(--hud-dim);
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+  border-bottom: 1px dashed rgba(125, 255, 171, .2);
 }
 
 #wpReadout.active {
   border-left-color: var(--hud);
+  background: linear-gradient(135deg, rgba(10, 30, 18, .92), rgba(5, 8, 10, .75));
 }
 
 #wpReadout .row {
@@ -357,56 +657,82 @@ canvas#mapcanvas {
 
 #wpReadout .k {
   color: var(--hud-dim);
-  min-width: 74px;
-  letter-spacing: 0.14em;
+  min-width: 76px;
+  letter-spacing: .14em;
 }
 
 #wpReadout .v {
   color: var(--hud);
+  text-shadow: 0 0 8px rgba(125, 255, 171, .45);
 }
 
 #wpReadout .v.amber {
   color: var(--amber);
+  text-shadow: 0 0 8px rgba(255, 180, 84, .45);
 }
 
-@media (max-width:600px) {
+@media (max-width: 600px) {
   #wpReadout {
     display: none;
   }
 }
 
-/* legend, bottom-right inside the frame */
 #legend {
   position: absolute;
-  bottom: 14px;
-  right: 16px;
+  bottom: 22px;
+  right: 24px;
   z-index: 25;
   font-family: 'Share Tech Mono', monospace;
   font-size: 10px;
-  letter-spacing: 0.14em;
+  letter-spacing: .16em;
   color: var(--muted);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   pointer-events: none;
   text-transform: uppercase;
+  padding: 7px 12px;
+  background: rgba(5, 8, 10, .7);
+  border: 1px solid rgba(255, 180, 84, .25);
 }
 
 #legend .dot {
-  width: 6px;
-  height: 6px;
+  position: relative;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--amber);
-  box-shadow: 0 0 8px rgba(255, 180, 84, 0.7);
+  box-shadow: 0 0 10px rgba(255, 180, 84, .9);
 }
 
-@media (max-width:600px) {
+#legend .dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--amber);
+  animation: ping 2s ease-out infinite;
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(.6);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 600px) {
   #legend {
     display: none;
   }
 }
 
-/* waypoints */
+/* ── waypoints (injected by main.js) ── */
 .waypoint {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -419,60 +745,103 @@ canvas#mapcanvas {
 }
 
 .wp-marker {
-  width: 46px;
-  height: 46px;
+  position: relative;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   border: 1px solid var(--hud-dim);
-  background: rgba(12, 19, 15, 0.85);
+  background: radial-gradient(circle at 35% 30%, rgba(125, 255, 171, .2), rgba(10, 18, 13, .94) 66%);
+  box-shadow:
+    inset 0 0 14px rgba(125, 255, 171, .15),
+    0 0 0 4px rgba(4, 7, 10, .65),
+    0 0 18px rgba(125, 255, 171, .15);
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease, background .25s ease;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .35s var(--ease), background .25s ease;
+}
+
+.wp-marker::before {
+  /* rotating dashed targeting ring */
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1px dashed rgba(125, 255, 171, .4);
+  animation: spin 18s linear infinite;
+  pointer-events: none;
+}
+
+.wp-marker::after {
+  /* lock-on crosshair, appears on hover */
+  content: '';
+  position: absolute;
+  inset: -17px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.35) rotate(45deg);
+  transition: opacity .25s ease, transform .4s var(--ease);
+  background:
+    linear-gradient(var(--hud), var(--hud)) top center / 1px 9px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) bottom center / 1px 9px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) center left / 9px 1px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) center right / 9px 1px no-repeat;
+  filter: drop-shadow(0 0 4px var(--hud));
 }
 
 .wp-marker i {
-  font-size: 17px;
+  font-size: 18px;
   color: var(--hud);
+  text-shadow: 0 0 10px rgba(125, 255, 171, .6);
   transition: color .25s ease;
 }
 
 .waypoint:hover .wp-marker {
   border-color: var(--hud);
-  box-shadow: 0 0 18px rgba(125, 255, 171, 0.45);
-  background: rgba(125, 255, 171, 0.08);
+  box-shadow: inset 0 0 18px rgba(125, 255, 171, .3), 0 0 0 4px rgba(4, 7, 10, .65), 0 0 34px rgba(125, 255, 171, .6);
+  background: radial-gradient(circle at 35% 30%, rgba(125, 255, 171, .35), rgba(12, 28, 18, .95) 66%);
   transform: scale(1.14);
+}
+
+.waypoint:hover .wp-marker::after {
+  opacity: 1;
+  transform: scale(1) rotate(0);
 }
 
 .wp-id {
   font-family: 'Share Tech Mono', monospace;
   font-size: 9.5px;
-  letter-spacing: 0.16em;
-  color: var(--hud-dim);
-  margin-top: 7px;
+  letter-spacing: .18em;
+  color: var(--hud);
+  margin-top: 12px;
+  padding: 2px 7px;
+  background: rgba(4, 8, 6, .75);
+  border: 1px solid rgba(125, 255, 171, .2);
   white-space: nowrap;
 }
 
 .wp-tooltip {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 18px);
   left: 50%;
-  transform: translateX(-50%) translateY(4px);
-  background: rgba(6, 10, 8, 0.94);
-  border: 1px solid var(--line);
-  padding: 7px 12px;
+  transform: translateX(-50%) translateY(6px);
+  background: linear-gradient(135deg, rgba(8, 20, 13, .96), rgba(4, 8, 6, .96));
+  border: 1px solid rgba(125, 255, 171, .4);
+  border-left: 3px solid var(--hud);
+  padding: 8px 14px;
   font-family: 'Share Tech Mono', monospace;
   font-size: 11.5px;
-  letter-spacing: 0.06em;
+  letter-spacing: .07em;
   color: var(--hud);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .2s ease, transform .2s ease;
+  transition: opacity .2s ease, transform .3s var(--ease);
   z-index: 100;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .7), 0 0 24px rgba(125, 255, 171, .2);
 }
 
 .wp-tooltip span {
@@ -486,29 +855,28 @@ canvas#mapcanvas {
 
 .wp-tag {
   font-size: 9px;
-  letter-spacing: 0.14em;
-  padding: 2px 6px;
-  border-radius: 2px;
+  letter-spacing: .16em;
+  padding: 2px 7px;
+  border-radius: 1px;
   border: 1px solid currentColor;
 }
 
 .wp-tag.active {
   color: var(--hud);
-  background: rgba(125, 255, 171, 0.1);
+  background: rgba(125, 255, 171, .12);
 }
 
 .wp-tag.inactive {
   color: var(--amber);
-  background: rgba(255, 180, 84, 0.1);
+  background: rgba(255, 180, 84, .12);
 }
 
-/* always-visible status dot on the marker itself, like a live indicator light */
 .wp-status-dot {
   position: absolute;
   bottom: -1px;
   right: -1px;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   border: 1.5px solid var(--bg);
   z-index: 2;
@@ -516,20 +884,41 @@ canvas#mapcanvas {
 
 .wp-status-dot.active {
   background: var(--hud);
-  box-shadow: 0 0 6px rgba(125, 255, 171, 0.8);
+  box-shadow: 0 0 8px rgba(125, 255, 171, .9);
 }
 
 .wp-status-dot.inactive {
   background: var(--amber);
-  box-shadow: 0 0 6px rgba(255, 180, 84, 0.8);
+  box-shadow: 0 0 8px rgba(255, 180, 84, .9);
 }
 
 .waypoint.live .wp-marker {
   border-color: var(--amber);
+  animation: livePing 2.2s ease-out infinite;
+}
+
+.waypoint.live .wp-marker::before {
+  border-color: rgba(255, 180, 84, .55);
 }
 
 .waypoint.live .wp-marker i {
   color: var(--amber);
+  text-shadow: 0 0 10px rgba(255, 180, 84, .7);
+}
+
+.waypoint.live .wp-id {
+  color: var(--amber);
+  border-color: rgba(255, 180, 84, .35);
+}
+
+@keyframes livePing {
+  0% {
+    box-shadow: inset 0 0 14px rgba(255, 180, 84, .2), 0 0 0 4px rgba(4, 7, 10, .65), 0 0 0 4px rgba(255, 180, 84, .55);
+  }
+
+  100% {
+    box-shadow: inset 0 0 14px rgba(255, 180, 84, .2), 0 0 0 4px rgba(4, 7, 10, .65), 0 0 0 26px rgba(255, 180, 84, 0);
+  }
 }
 
 .wp-live-ring {
@@ -537,6 +926,7 @@ canvas#mapcanvas {
   inset: -5px;
   border-radius: 50%;
   border: 2px solid var(--amber);
+  box-shadow: 0 0 14px rgba(255, 180, 84, .6);
   animation: liveRingPulse 2s ease-in-out infinite;
 }
 
@@ -544,7 +934,7 @@ canvas#mapcanvas {
 
   0%,
   100% {
-    opacity: 0.4;
+    opacity: .4;
     transform: scale(1);
   }
 
@@ -554,33 +944,32 @@ canvas#mapcanvas {
   }
 }
 
-/* disabled waypoints stay dimmed at rest but highlight exactly like an active
-   waypoint on hover — visible and explorable on the board, just not clickable */
+/* disabled waypoints: dim at rest, light up on hover like the rest */
 .waypoint.disabled {
   cursor: none;
 }
 
 .waypoint.disabled .wp-marker {
-  opacity: 0.55;
+  opacity: .55;
 }
 
 .waypoint.disabled:hover .wp-marker {
   opacity: 1;
   border-color: var(--hud);
-  box-shadow: 0 0 18px rgba(125, 255, 171, 0.45);
-  background: rgba(125, 255, 171, 0.08);
+  box-shadow: inset 0 0 18px rgba(125, 255, 171, .3), 0 0 0 4px rgba(4, 7, 10, .65), 0 0 34px rgba(125, 255, 171, .6);
+  background: radial-gradient(circle at 35% 30%, rgba(125, 255, 171, .35), rgba(12, 28, 18, .95) 66%);
   transform: scale(1.14);
 }
 
 .waypoint.disabled .wp-id {
-  opacity: 0.55;
+  opacity: .55;
 }
 
 .waypoint.disabled:hover .wp-id {
   opacity: 1;
 }
 
-@media (max-width:600px) {
+@media (max-width: 600px) {
   .wp-marker {
     width: 38px;
     height: 38px;
@@ -592,6 +981,11 @@ canvas#mapcanvas {
 
   .wp-id {
     font-size: 8.5px;
+    margin-top: 9px;
+  }
+
+  .hero {
+    padding-top: 44px;
   }
 }
 
@@ -599,20 +993,42 @@ canvas#mapcanvas {
 .footer {
   position: relative;
   z-index: 10;
-  padding: 22px 24px 30px;
+  padding: 22px 24px 32px;
   text-align: center;
   font-family: 'Share Tech Mono', monospace;
   font-size: 11px;
-  letter-spacing: 0.24em;
-  color: rgba(77, 110, 88, 0.6);
+  letter-spacing: .26em;
+  color: rgba(91, 128, 104, .8);
   text-transform: uppercase;
 }
 
+.footer::before {
+  content: '';
+  display: block;
+  width: 180px;
+  height: 5px;
+  margin: 0 auto 16px;
+  background: repeating-linear-gradient(-45deg, rgba(255, 180, 84, .6) 0 6px, transparent 6px 12px);
+}
+
 .footer a {
-  color: rgba(125, 255, 171, 0.55);
+  color: rgba(125, 255, 171, .65);
   text-decoration: none;
+  transition: color .2s, text-shadow .2s;
 }
 
 .footer a:hover {
   color: var(--hud);
+  text-shadow: 0 0 10px rgba(125, 255, 171, .6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
