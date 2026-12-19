@@ -257,7 +257,7 @@ const scheduleData = [
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "Grinding Out A Warthunder Task",
+    note: "Grinding Out A Warthunder Task!",
     platform: "twitch"
   },
 ];
