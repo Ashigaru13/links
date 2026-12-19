@@ -252,12 +252,12 @@ const scheduleData = [
     platform: "twitch"
   },
   {
-    game: "F1 26 Modded Career",
+    game: "Warthunder",
     date: "2026-12-19",
     time: "00:00",
     timezone: "SAST",
     duration: 180,
-    note: "F1 26 Modded Career Stream",
+    note: "Grinding Out A Warthunder Task",
     platform: "twitch"
   },
 ];
