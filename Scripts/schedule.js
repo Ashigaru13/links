@@ -260,6 +260,42 @@ const scheduleData = [
     note: "F1 26 Modded Career Stream",
     platform: "twitch"
   },
+  {
+    game: "No Stream Today",
+    date: "2026-12-25",
+    time: "00:00",
+    timezone: "SAST",
+    duration: 180,
+    note: "No Stream Today",
+    platform: "twitch"
+  },
+  {
+    game: "Warthunder",
+    date: "2026-12-26",
+    time: "00:00",
+    timezone: "SAST",
+    duration: 180,
+    note: "Warthunder Stream",
+    platform: "twitch"
+  },
+  {
+    game: "No Stream Today",
+    date: "2027-01-01",
+    time: "00:00",
+    timezone: "SAST",
+    duration: 180,
+    note: "No Stream Today",
+    platform: "twitch"
+  },
+  {
+    game: "A Way Out",
+    date: "2027-01-02",
+    time: "00:00",
+    timezone: "SAST",
+    duration: 180,
+    note: "Breaking Out of Prision With Kill3rKai",
+    platform: "twitch"
+  },
 ];
 
 // ── PAGE CHROME — cursor + ambient terrain/radar background ──
